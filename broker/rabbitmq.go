@@ -348,7 +348,6 @@ func (b *RabbitMQBroker) subscribe(ctx context.Context, exchange, key, qname str
 						log.Error().
 							Err(err).
 							Str("queue", qname).
-							Str("body", (string(d.Body))).
 							Str("type", (string(d.Type))).
 							Msg("failed to deserialize message")
 					} else {
@@ -369,7 +368,6 @@ func (b *RabbitMQBroker) subscribe(ctx context.Context, exchange, key, qname str
 					log.Error().
 						Err(err).
 						Str("queue", qname).
-						Str("body", (string(d.Body))).
 						Str("type", (string(d.Type))).
 						Msg("failed to deserialize message")
 				} else {
@@ -377,7 +375,6 @@ func (b *RabbitMQBroker) subscribe(ctx context.Context, exchange, key, qname str
 						log.Error().
 							Err(err).
 							Str("queue", qname).
-							Str("body", (string(d.Body))).
 							Msg("failed to handle message")
 						if err := d.Reject(false); err != nil {
 							log.Error().
