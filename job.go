@@ -130,6 +130,19 @@ type AutoDelete struct {
 	After string `json:"after,omitempty"`
 }
 
+// Duration parses after as a Go duration. The second return value is false when
+// auto delete is not configured or after is invalid.
+func (a *AutoDelete) Duration() (time.Duration, bool) {
+	if a == nil || a.After == "" {
+		return 0, false
+	}
+	dur, err := time.ParseDuration(a.After)
+	if err != nil {
+		return 0, false
+	}
+	return dur, true
+}
+
 type JobContext struct {
 	Job     map[string]string `json:"job,omitempty"`
 	Inputs  map[string]string `json:"inputs,omitempty"`
