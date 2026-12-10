@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"context"
+	"time"
 
 	"github.com/pkg/errors"
 	"github.com/rs/zerolog/log"
@@ -32,6 +33,11 @@ func (h *cancelHandler) handle(ctx context.Context, _ job.EventType, j *tork.Job
 			return nil
 		}
 		u.State = tork.JobStateCancelled
+		if dur, ok := u.AutoDelete.Duration(); ok {
+			deleteAt := time.Now().UTC().Add(dur)
+			u.DeleteAt = &deleteAt
+			j.DeleteAt = &deleteAt
+		}
 		return nil
 	}); err != nil {
 		return err

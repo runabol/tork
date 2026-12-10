@@ -113,6 +113,68 @@ func Test_handleFailedTask(t *testing.T) {
 	assert.NoError(t, ds.Close())
 }
 
+func Test_handleFailedTaskWithAutoDelete(t *testing.T) {
+	ctx := context.Background()
+	b := broker.NewInMemoryBroker()
+
+	events := make(chan any)
+	err := b.SubscribeForEvents(ctx, broker.TOPIC_JOB_FAILED, func(event any) {
+		close(events)
+	})
+	assert.NoError(t, err)
+
+	ds, err := postgres.NewTestDatastore()
+	assert.NoError(t, err)
+
+	handler := NewErrorHandler(ds, b)
+	assert.NotNil(t, handler)
+
+	now := time.Now().UTC()
+
+	j1 := &tork.Job{
+		ID:        uuid.NewUUID(),
+		State:     tork.JobStateRunning,
+		CreatedAt: now,
+		Position:  1,
+		TaskCount: 1,
+		Tasks: []*tork.Task{
+			{
+				Name: "task-1",
+			},
+		},
+		AutoDelete: &tork.AutoDelete{
+			After: "1m",
+		},
+	}
+	err = ds.CreateJob(ctx, j1)
+	assert.NoError(t, err)
+
+	t1 := &tork.Task{
+		ID:        uuid.NewUUID(),
+		State:     tork.TaskStateRunning,
+		StartedAt: &now,
+		JobID:     j1.ID,
+		Position:  1,
+		Error:     "boom",
+		CreatedAt: &now,
+	}
+
+	err = ds.CreateTask(ctx, t1)
+	assert.NoError(t, err)
+
+	err = handler(ctx, task.StateChange, t1)
+	assert.NoError(t, err)
+
+	<-events
+
+	j2, err := ds.GetJobByID(ctx, j1.ID)
+	assert.NoError(t, err)
+	assert.Equal(t, tork.JobStateFailed, j2.State)
+	assert.NotNil(t, j2.DeleteAt)
+
+	assert.NoError(t, ds.Close())
+}
+
 func Test_handleFailedTaskRetry(t *testing.T) {
 	ctx := context.Background()
 	b := broker.NewInMemoryBroker()

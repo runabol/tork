@@ -2,6 +2,7 @@ package tork_test
 
 import (
 	"testing"
+	"time"
 
 	"github.com/runabol/tork"
 	"github.com/stretchr/testify/assert"
@@ -47,4 +48,19 @@ func TestClone(t *testing.T) {
 	assert.NotEqual(t, j1.Context.Inputs, j2.Context.Inputs)
 	assert.NotEqual(t, j1.Tasks[0].Env, j2.Tasks[0].Env)
 	assert.NotEqual(t, j1.Execution[0].Env, j2.Execution[0].Env)
+}
+
+func TestAutoDeleteDuration(t *testing.T) {
+	dur, ok := (&tork.AutoDelete{After: "1h"}).Duration()
+	assert.True(t, ok)
+	assert.Equal(t, time.Hour, dur)
+
+	_, ok = (*tork.AutoDelete)(nil).Duration()
+	assert.False(t, ok)
+
+	_, ok = (&tork.AutoDelete{}).Duration()
+	assert.False(t, ok)
+
+	_, ok = (&tork.AutoDelete{After: "not-a-duration"}).Duration()
+	assert.False(t, ok)
 }

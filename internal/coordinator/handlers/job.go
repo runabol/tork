@@ -112,15 +112,12 @@ func (h *jobHandler) completeJob(ctx context.Context, j *tork.Job) error {
 			u.CompletedAt = &now
 			u.Result = result
 			j.Result = result
-			if j.AutoDelete != nil && j.AutoDelete.After != "" {
-				dur, err := time.ParseDuration(j.AutoDelete.After)
-				if err != nil {
-					log.Error().Err(err).Msgf("unable to parse auto delete duration: %s", j.AutoDelete.After)
-				} else {
-					deleteAt := time.Now().UTC().Add(dur)
-					u.DeleteAt = &deleteAt
-					j.DeleteAt = &deleteAt
-				}
+		}
+		if u.State == tork.JobStateCompleted || u.State == tork.JobStateFailed {
+			if dur, ok := u.AutoDelete.Duration(); ok {
+				deleteAt := now.Add(dur)
+				u.DeleteAt = &deleteAt
+				j.DeleteAt = &deleteAt
 			}
 		}
 		return nil
@@ -205,6 +202,11 @@ func (h *jobHandler) failJob(ctx context.Context, j *tork.Job) error {
 		if u.State == tork.JobStateRunning || u.State == tork.JobStateScheduled {
 			u.State = tork.JobStateFailed
 			u.FailedAt = j.FailedAt
+			if dur, ok := u.AutoDelete.Duration(); ok {
+				deleteAt := time.Now().UTC().Add(dur)
+				u.DeleteAt = &deleteAt
+				j.DeleteAt = &deleteAt
+			}
 		}
 		return nil
 	}); err != nil {
